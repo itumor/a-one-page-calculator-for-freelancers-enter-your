@@ -327,7 +327,7 @@ test('D10 without JavaScript there is a note and no inputs', () => {
 
   const on = openPage();
   assert.equal(on.byId('script-note').visible, false);
-  assert.equal(inputs(on), 2);
+  for (const id of ['weeks-off', 'weekly-hours']) assert.ok(on.byId(id).visible, `${id} is visible`);
 });
 
 test('D11 input check: what is a number and what is not', () => {
