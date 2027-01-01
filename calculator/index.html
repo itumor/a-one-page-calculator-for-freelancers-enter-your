@@ -55,6 +55,9 @@ p {
 .note + .field {
   margin-top: 1.25rem;
 }
+.step + .step {
+  margin-top: 1rem;
+}
 label {
   display: block;
   font-weight: 600;
@@ -141,6 +144,20 @@ input[aria-invalid="true"] + .message {
         <output id="minimum-rate" class="result-value" for="income-goal costs weeks-off weekly-hours" aria-labelledby="minimum-rate-label"></output>
         <p>per hour</p>
       </div>
+      <div id="calculation" class="panel" hidden>
+        <div class="step">
+          <p class="note">Income goal + costs = yearly total</p>
+          <p id="calculation-total"></p>
+        </div>
+        <div class="step">
+          <p class="note">(52 - weeks off per year) x billable hours per week = billable hours of a year</p>
+          <p id="calculation-hours"></p>
+        </div>
+        <div class="step">
+          <p class="note">Yearly total / billable hours of a year = minimum rate</p>
+          <p id="calculation-rate"></p>
+        </div>
+      </div>
       <p id="minimum-rate-message" aria-live="polite"></p>
     </div>
   </div>
@@ -209,17 +226,37 @@ function checkInput(field, text) {
 
 // Calculation: takes checked numbers in hundredths. Hundredths times
 // hundredths are ten-thousandths, so the result is exact.
-// minimumRate is null without both amounts or without billable hours.
+// minimumRate is null without both amounts or without billable hours, and then
+// there are no steps either. steps holds the numbers that lead to the rate.
 function calculate(weeksOff, weeklyHours, incomeGoal = null, costs = null) {
   const hours = (5200n - weeksOff) * weeklyHours;
+  const yearHours = formatTenThousandths(hours);
   let minimumRate = null;
+  let steps = null;
   if (incomeGoal !== null && costs !== null && hours > 0n) {
     // Times 100 brings the total to ten-thousandths, like the hours.
     const total = (incomeGoal + costs) * 100n;
     // BigInt division cuts off, so adding hours - 1 first rounds up.
     minimumRate = String((total + hours - 1n) / hours);
+    steps = {
+      incomeGoal: formatTenThousandths(incomeGoal * 100n),
+      costs: formatTenThousandths(costs * 100n),
+      yearlyTotal: formatTenThousandths(total),
+      weeksOff: formatTenThousandths(weeksOff * 100n),
+      weeklyHours: formatTenThousandths(weeklyHours * 100n),
+      exactRate: total % hours === 0n ? null : cutOffRate(total, hours)
+    };
   }
-  return { yearHours: formatTenThousandths(hours), hasHours: hours > 0n, minimumRate };
+  return { yearHours, hasHours: hours > 0n, minimumRate, steps };
+}
+
+// The exact value of a rate that is not whole, cut off after two decimals.
+// slightlyAbove is the whole number below it if these decimals are 00, or null.
+function cutOffRate(total, hours) {
+  const digits = String(total * 100n / hours).padStart(3, '0');
+  const whole = digits.slice(0, -2);
+  const decimals = digits.slice(-2);
+  return { text: `${whole}.${decimals}`, slightlyAbove: decimals === '00' ? whole : null };
 }
 
 function formatTenThousandths(value) {
@@ -243,6 +280,21 @@ function showCheck(field, check) {
   setText(document.getElementById(FIELDS[field].id + '-message'), check.message);
 }
 
+// Returns the three number lines of the calculation display.
+function describeSteps({ yearHours, minimumRate, steps }) {
+  const { incomeGoal, costs, yearlyTotal, weeksOff, weeklyHours, exactRate } = steps;
+  let rate = minimumRate;
+  if (exactRate !== null) {
+    const above = exactRate.slightlyAbove === null ? '' : `, slightly above ${exactRate.slightlyAbove}`;
+    rate = `${exactRate.text}${above}, rounded up to ${minimumRate}`;
+  }
+  return {
+    total: `${incomeGoal} + ${costs} = ${yearlyTotal}`,
+    hours: `(52 - ${weeksOff}) x ${weeklyHours} = ${yearHours}`,
+    rate: `${yearlyTotal} / ${yearHours} = ${rate}`
+  };
+}
+
 function update() {
   const checks = {};
   for (const field of Object.keys(FIELDS)) {
@@ -260,6 +312,13 @@ function update() {
   const hasRate = valid && result.minimumRate !== null;
   document.getElementById('minimum-rate-result').hidden = !hasRate;
   setText(document.getElementById('minimum-rate'), hasRate ? result.minimumRate : '');
+
+  const lines = hasRate ? describeSteps(result) : { total: '', hours: '', rate: '' };
+  document.getElementById('calculation').hidden = !hasRate;
+  setText(document.getElementById('calculation-total'), lines.total);
+  setText(document.getElementById('calculation-hours'), lines.hours);
+  setText(document.getElementById('calculation-rate'), lines.rate);
+
   setText(document.getElementById('minimum-rate-message'),
     valid && !result.hasHours ? 'No rate can be calculated without billable hours.' : '');
 }

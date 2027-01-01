@@ -101,7 +101,7 @@ All parts are new.
 
 Ticket `billable-hours-of-year` creates the page, the input check, the hours part of the calculation and the output.
 
-Ticket `minimum-rate-result` adds the two amounts and the rate. Ticket `rate-calculation-display` only extends the output.
+Ticket `minimum-rate-result` adds the two amounts and the rate. Ticket `rate-calculation-display` adds the values of the three steps to the result of the calculation and shows them in the output. It does not change how the rate is calculated.
 
 Ticket `publish-calculator-page` adds the publishing steps and changes no calculation.
 
@@ -132,7 +132,7 @@ Messages:
 Calculation display:
 
 - Three steps, as in 60000 + 6000 = 66000, (52 - 8) x 25 = 1100, 66000 / 1100 = 60, with each number named in words.
-- If the rate was rounded, the last step shows the unrounded value to two decimals, marked as approximate, and then the rounded rate. For 66100 / 1100 that is about 60.09, rounded up to 61.
+- If the rate is not a whole number, the last step shows the exact value cut off after two decimals, says that it was rounded up, and ends with the minimum rate. For 66100 / 1100 that is 60.09, rounded up to 61. If the two decimals are 00, as for 60004 / 1000, it also says that the exact value is slightly above the whole number: 60.00, slightly above 60, rounded up to 61.
 - The last number is always the minimum rate.
 
 There are no calls to other systems and no settings.
