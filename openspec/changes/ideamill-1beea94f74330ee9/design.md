@@ -27,7 +27,7 @@ Freelancers often guess their hourly rate and forget the hours they work without
 
 ### Current State
 
-There is no repo yet, so there is no code that this plan builds on.
+The repo held only planning documents before ticket `billable-hours-of-year`, so there was no earlier code that this plan builds on. That ticket adds the page in `calculator/index.html` and its tests in `tests/calculator.test.js`.
 
 ## Goals / Non-Goals
 
@@ -68,7 +68,7 @@ Rejected alternatives:
 - One calculation returns all intermediate values, and both the rate and the calculation display are drawn from it. Why: The last number in the display has to equal the minimum rate, and freelancers only trust a rate that they can trace. Not taken: The display calculates its steps itself: two calculations could drift apart, above all in rounding.
 - Entered decimals are converted to whole numbers before calculating, and the rate is rounded up only once, at the end. Why: Rounding up turns the smallest decimal error into a rate that is one too high, and the display would then contradict the result. Not taken: Ordinary decimal arithmetic with rounding up: right for the worked examples, but can be one too high for entries with decimals.; Subtracting a tiny tolerance before rounding up: simpler, but can hide a real remainder, so the rate would fall short of the income goal.
 - The page recalculates everything on every change of an input. Why: R1 and R6 ask for updates on every change, and the calculation is so small that a full recalculation costs nothing noticeable. Old partial results cannot remain. Not taken: A button that starts the calculation: contradicts R1 and R6 and leaves an old rate next to new inputs.; Updating only the affected values: saves no noticeable time and makes outdated results possible.
-- The inputs are the browser's own number inputs, with the page's own range check and messages. Why: Phones can show a fitting keyboard, and the messages can name the range at the input as R2 and R7 ask. Not taken: Plain text inputs with own number reading: could accept thousands separators, but the meaning of a comma or a point would have to be guessed for each country.; Only the browser's built-in messages: their wording and timing differ by browser, so the required texts would not be certain.
+- The inputs are text inputs with a decimal keyboard, and the page reads and checks the typed text itself. Why: Number inputs treat 60,000 and 60.000 differently by browser and language, and can read 60 without a message. Reading the text itself gives one rule everywhere, and the page can say at the input what is wrong. Not taken: The number inputs of the browser: give an empty value for text that they cannot read, so the page could not say what is wrong.; Accepting thousands separators: the meaning of a comma or a point would have to be guessed for each country.
 - Until the open question on storing is answered, the page stores no entries. Why: The entries are personal financial data, and the result is meant to be reached in one visit. Storing can be added later without changing the calculation. Not taken: Storing in the browser: spares typing on a second visit, but leaves income data on shared devices and is not asked for by any requirement.; Entries in the web address for sharing: income data would end up in the browser history and in forwarded links.
 - Costs are built as one yearly amount until the open question on several amounts is answered. Why: The acceptance criteria and R7 speak of four inputs. The calculation only takes the cost total, so a later list of amounts would change the page but not the formula. Not taken: Several cost amounts that the page adds up: may help freelancers not to forget costs, but adds inputs that the requirements do not name and lengthens the way to a rate.
 - The page has no usage measurement. Why: The goal of the plan is checked by the trial with five freelancers, and without measurement no entry leaves the device. Not taken: An analytics service from another party: would show use and drop-offs, but brings foreign code onto a page with income data.
@@ -113,7 +113,7 @@ Inputs:
 - Costs per year: 0 or more. 0 is a valid entry and differs from empty.
 - Weeks off per year: 0 to 52.
 - Billable hours per week: 0 to 168.
-- Decimals are accepted in all four, because no ticket limits them to whole numbers.
+- Decimals are accepted in all four, because no ticket limits them to whole numbers. A number is a minus sign if there is one, digits, and if needed one decimal point or comma followed by one or two digits. Everything else, such as 60.000, 60,000, 1e3 or abc, is not a number.
 
 Calculation:
 
@@ -125,9 +125,9 @@ Messages:
 
 - Weeks off or hours out of range: the message at that input names 0 to 52 or 0 to 168.
 - Amount below 0: the message at that input says that the amount must be 0 or more.
-- Text that is not a number: the message at that input asks for a number.
+- Text that is not a number: the message at that input asks for a number, with "Enter a number such as 60000 or 66.33" at the amounts and "Enter a number such as 8 or 7.5" at weeks off and billable hours.
 - 0 billable hours of a year: a message in place of the rate says that no rate can be calculated without billable hours.
-- Empty input: no error message, only no result that depends on it.
+- Empty input: the message at that input asks for the missing number. It is there from the opening of the page, and no result that depends on the input is shown.
 
 Calculation display:
 
@@ -143,7 +143,7 @@ The entered numbers and the result exist only in the open page. The page writes 
 
 Whether numbers should be stored is still open. Until it is answered, not storing is the state that gets built.
 
-A browser may refill inputs itself after a reload. The page therefore also calculates once when it opens, so inputs and result match.
+A browser may refill inputs itself after a reload, or bring back an earlier state of the page. The page therefore tells the browser not to fill in the inputs, and clears all of them whenever it is loaded or brought back from the browser's memory. Then it draws messages and results once, so that they match the empty inputs.
 
 Each input is in one of four states: empty, not a number, out of range, or valid.
 
@@ -209,9 +209,9 @@ It has to work in browsers on phones and on computers. Which browser versions co
 
 At 360 pixels all parts stand below each other. At 1280 pixels they may stand side by side. There is no sideways scrolling at either width (R5).
 
-The number inputs ask phones for a number keyboard with a decimal separator.
+The inputs are text inputs that ask phones for a keyboard with digits and a decimal separator.
 
-Whether a decimal comma or a decimal point is accepted follows the browser and its language. An entry that the browser cannot read gets the message that asks for a number.
+Every browser and language reads the same text in the same way, because the page does it itself. A decimal point and a decimal comma count the same. An entry that is not a number by this rule gets the message that asks for a number.
 
 The page shows no currency, so it works the same in every country.
 
