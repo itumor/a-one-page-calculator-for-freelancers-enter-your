@@ -33,6 +33,9 @@ A freelancer enters their numbers once and gets a minimum hourly rate that they 
 
 - The tool is a one-page calculator for freelancers.
 - The freelancer enters an income goal and costs, and the result is an hourly rate.
+- The income goal is before tax, and the calculator does not calculate tax.
+- Costs are business costs only, entered as one yearly amount. Private costs belong in the income goal.
+- The entered numbers are not stored and are gone once the page is closed.
 
 ## Assumptions
 
@@ -54,9 +57,6 @@ A freelancer enters their numbers once and gets a minimum hourly rate that they 
 
 ## Risks
 
-- Open point: Is the income goal meant before or after tax, and should the calculator take tax into account at all, and if so, how?
-- Open point: Which costs should the freelancer enter: only business costs, or also private ones such as health insurance and pension?
-- Open point: Should the numbers that a freelancer enters be stored anywhere, or be gone when the page is closed?
 - Open point: Who may open the page: anyone on the internet, or only a certain group?
 - Open point: Should the calculator be free to use, or should it earn money, and if so, how?
 - Few people may find or choose the page, because similar free calculators exist.
@@ -64,9 +64,6 @@ A freelancer enters their numbers once and gets a minimum hourly rate that they 
 - Freelancers may take the minimum rate for a market rate and charge less than clients would pay.
 - Freelancers may misread the result if the page does not say whether the income goal is before or after tax.
 - Open point: This describes visible behaviour of the page and appears in tasks 2.1 and 2.12, but no requirement or scenario carries it, so the specification does not hold it and the test in 2.12 has nothing to trace to. What should count?
-- Open point: Is the income goal meant before or after tax, and is it enough that the page says so without calculating tax?
-- Open point: Should costs cover only business costs, or also private ones such as health insurance and pension?
-- Open point: Should the entered numbers be gone when the page is closed?
 
 ## Terms
 
