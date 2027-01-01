@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billable hours of a year</title>
+<link rel="icon" href="data:,">
+<style>
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  color: #1c2430;
+  background: #f4f6f8;
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+p {
+  margin: 0;
+}
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.panel {
+  min-width: 0;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid #c9d1da;
+  border-radius: 0.5rem;
+}
+.field + .field {
+  margin-top: 1.25rem;
+}
+label {
+  display: block;
+  font-weight: 600;
+}
+.note {
+  color: #4a5563;
+  font-size: 0.9375rem;
+}
+input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.625rem;
+  color: inherit;
+  background: #ffffff;
+  border: 1px solid #66717f;
+  border-radius: 0.25rem;
+  font: inherit;
+}
+input:focus-visible {
+  outline: 3px solid #1f5fbf;
+  outline-offset: 1px;
+}
+input[aria-invalid="true"] {
+  border-color: #a61b1b;
+}
+input[aria-invalid="true"] + .message {
+  color: #a61b1b;
+}
+.result-value {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@media (min-width: 48rem) {
+  .calculator {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Billable hours calculator</h1>
+
+  <p id="script-note" class="panel">This calculator needs JavaScript. Switch on JavaScript in your browser and reload the page.</p>
+
+  <div id="calculator" class="calculator" hidden>
+    <div class="panel">
+      <div class="field">
+        <label for="weeks-off">Weeks off per year</label>
+        <input id="weeks-off" type="text" inputmode="decimal" autocomplete="off" aria-describedby="weeks-off-message">
+        <p id="weeks-off-message" class="message" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label for="weekly-hours">Billable hours per week</label>
+        <p id="weekly-hours-note" class="note">Hours that a client pays for. Admin, sales and training do not count.</p>
+        <input id="weekly-hours" type="text" inputmode="decimal" autocomplete="off" aria-describedby="weekly-hours-note weekly-hours-message">
+        <p id="weekly-hours-message" class="message" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="result" class="panel" hidden>
+      <p id="result-label">Billable hours of a year</p>
+      <output id="year-hours" class="result-value" for="weeks-off weekly-hours" aria-labelledby="result-label"></output>
+    </div>
+  </div>
+</main>
+
+<script>
+'use strict';
+
+// Input check: the only place that knows the allowed ranges.
+const FIELDS = {
+  weeksOff: {
+    id: 'weeks-off',
+    label: 'Weeks off per year',
+    max: 52,
+    request: 'Enter your weeks off per year, for example 8.'
+  },
+  weeklyHours: {
+    id: 'weekly-hours',
+    label: 'Billable hours per week',
+    max: 168,
+    request: 'Enter your billable hours per week, for example 25.'
+  }
+};
+
+// Returns the typed number in whole hundredths, or null if the text is no number.
+function readHundredths(text) {
+  const match = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/.exec(text);
+  if (!match) {
+    return null;
+  }
+  const size = BigInt(match[2] + (match[3] || '').padEnd(2, '0'));
+  return match[1] ? -size : size;
+}
+
+// Returns { hundredths, message }. hundredths is null unless the entry is valid.
+function checkInput(field, text) {
+  const { label, max, request } = FIELDS[field];
+  if (text === '') {
+    return { state: 'empty', hundredths: null, message: request };
+  }
+  const hundredths = readHundredths(text);
+  if (hundredths === null) {
+    return { state: 'not a number', hundredths: null, message: 'Enter a number such as 8 or 7.5.' };
+  }
+  if (hundredths < 0n || hundredths > BigInt(max) * 100n) {
+    return { state: 'out of range', hundredths: null, message: `${label} must be in the range 0 to ${max}.` };
+  }
+  return { state: 'valid', hundredths, message: '' };
+}
+
+// Calculation: takes checked numbers in hundredths. Hundredths times
+// hundredths are ten-thousandths, so the result is exact.
+function calculate(weeksOff, weeklyHours) {
+  return { yearHours: formatTenThousandths((5200n - weeksOff) * weeklyHours) };
+}
+
+function formatTenThousandths(value) {
+  const digits = String(value).padStart(5, '0');
+  const decimals = digits.slice(-4).replace(/0+$/, '');
+  return digits.slice(0, -4) + (decimals && '.' + decimals);
+}
+
+// Output: shows or hides messages and the result.
+function setText(element, text) {
+  // Unchanged text is left alone, so that screen readers do not repeat it.
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
+}
+
+function showCheck(field, check) {
+  const input = document.getElementById(FIELDS[field].id);
+  const wrong = check.state === 'not a number' || check.state === 'out of range';
+  input.setAttribute('aria-invalid', String(wrong));
+  setText(document.getElementById(FIELDS[field].id + '-message'), check.message);
+}
+
+function update() {
+  const checks = {};
+  for (const field of Object.keys(FIELDS)) {
+    checks[field] = checkInput(field, document.getElementById(FIELDS[field].id).value);
+    showCheck(field, checks[field]);
+  }
+  const { weeksOff, weeklyHours } = checks;
+  const valid = weeksOff.state === 'valid' && weeklyHours.state === 'valid';
+  const text = valid ? calculate(weeksOff.hundredths, weeklyHours.hundredths).yearHours : '';
+  document.getElementById('result').hidden = !valid;
+  setText(document.getElementById('year-hours'), text);
+}
+
+function clearInputs() {
+  for (const { id } of Object.values(FIELDS)) {
+    document.getElementById(id).value = '';
+  }
+  update();
+}
+
+for (const { id } of Object.values(FIELDS)) {
+  document.getElementById(id).addEventListener('input', update);
+}
+// Browsers can restore earlier entries after this script has run, on a reload
+// or with the back button. pageshow comes after that in both cases.
+window.addEventListener('pageshow', clearInputs);
+clearInputs();
+
+document.getElementById('script-note').hidden = true;
+document.getElementById('calculator').hidden = false;
+</script>
+</body>
+</html>
