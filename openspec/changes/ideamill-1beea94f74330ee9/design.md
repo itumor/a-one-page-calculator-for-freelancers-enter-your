@@ -69,8 +69,8 @@ Rejected alternatives:
 - Entered decimals are converted to whole numbers before calculating, and the rate is rounded up only once, at the end. Why: Rounding up turns the smallest decimal error into a rate that is one too high, and the display would then contradict the result. Not taken: Ordinary decimal arithmetic with rounding up: right for the worked examples, but can be one too high for entries with decimals.; Subtracting a tiny tolerance before rounding up: simpler, but can hide a real remainder, so the rate would fall short of the income goal.
 - The page recalculates everything on every change of an input. Why: R1 and R6 ask for updates on every change, and the calculation is so small that a full recalculation costs nothing noticeable. Old partial results cannot remain. Not taken: A button that starts the calculation: contradicts R1 and R6 and leaves an old rate next to new inputs.; Updating only the affected values: saves no noticeable time and makes outdated results possible.
 - The inputs are text inputs with a decimal keyboard, and the page reads and checks the typed text itself. Why: Number inputs treat 60,000 and 60.000 differently by browser and language, and can read 60 without a message. Reading the text itself gives one rule everywhere, and the page can say at the input what is wrong. Not taken: The number inputs of the browser: give an empty value for text that they cannot read, so the page could not say what is wrong.; Accepting thousands separators: the meaning of a comma or a point would have to be guessed for each country.
-- Until the open question on storing is answered, the page stores no entries. Why: The entries are personal financial data, and the result is meant to be reached in one visit. Storing can be added later without changing the calculation. Not taken: Storing in the browser: spares typing on a second visit, but leaves income data on shared devices and is not asked for by any requirement.; Entries in the web address for sharing: income data would end up in the browser history and in forwarded links.
-- Costs are built as one yearly amount until the open question on several amounts is answered. Why: The acceptance criteria and R7 speak of four inputs. The calculation only takes the cost total, so a later list of amounts would change the page but not the formula. Not taken: Several cost amounts that the page adds up: may help freelancers not to forget costs, but adds inputs that the requirements do not name and lengthens the way to a rate.
+- The page stores no entries. Why: The entries are personal financial data, and the result is meant to be reached in one visit. Storing can be added later without changing the calculation. Not taken: Storing in the browser: spares typing on a second visit, but leaves income data on shared devices and is not asked for by any requirement.; Entries in the web address for sharing: income data would end up in the browser history and in forwarded links.
+- Costs are business costs only and are entered as one yearly amount. Why: The acceptance criteria and R7 speak of four inputs. The calculation only takes the cost total, so a later list of amounts would change the page but not the formula. Not taken: Several cost amounts that the page adds up: may help freelancers not to forget costs, but adds inputs that the requirements do not name and lengthens the way to a rate.
 - The page has no usage measurement. Why: The goal of the plan is checked by the trial with five freelancers, and without measurement no entry leaves the device. Not taken: An analytics service from another party: would show use and drop-offs, but brings foreign code onto a page with income data.
 
 ### Proposed Architecture
@@ -141,7 +141,7 @@ There are no calls to other systems and no settings.
 
 The entered numbers and the result exist only in the open page. The page writes them to no browser storage, no cookie and no web address.
 
-Whether numbers should be stored is still open. Until it is answered, not storing is the state that gets built.
+It is settled that the numbers are not stored.
 
 A browser may refill inputs itself after a reload, or bring back an earlier state of the page. The page therefore tells the browser not to fill in the inputs, and clears all of them whenever it is loaded or brought back from the browser's memory. Then it draws messages and results once, so that they match the empty inputs.
 
@@ -187,7 +187,7 @@ Who may open the page is open. A limit to a group must be enforced by the host, 
 - Network lost after loading: nothing changes for the freelancer. A reload without a network may fail, which R3 allows.
 - Host not reachable: the page does not open. There is no second host in this plan.
 - Faulty version published: the check with the worked example after each publishing is meant to find it, and the previous version is put back.
-- Rate misread: the label "Minimum rate" and the note on hours that do not count reduce this. The question of before or after tax stays a real risk until it is answered, and the label of income goal must then say it.
+- Rate misread: the label "Minimum rate" and the note on hours that do not count reduce this. The income goal is before tax and no tax is calculated, and the note at the income goal says so.
 
 ### Performance And Reliability
 
@@ -245,7 +245,7 @@ This change has 13 requirements. More than 10 in one change are hard to review, 
 There is no old page and no data to move. The steps lead from nothing to a published page:
 
 - Build the page with weeks off, weekly hours and billable hours of a year.
-- Settle the questions on tax, on which costs count, on one or several cost amounts and on storing. They can change labels, inputs or the calculation of `minimum-rate-result`.
+- The questions that `minimum-rate-result` depended on are settled: the income goal is before tax and no tax is calculated, costs are business costs only as one yearly amount, and nothing is stored.
 - Add income goal, costs and the minimum rate.
 - Add the calculation display.
 - Settle host, web address, access and whether the calculator is free.
@@ -269,20 +269,9 @@ A page that is already open keeps the faulty version until it is reloaded. Rates
 
 ## Open Questions
 
-- Is the income goal meant before or after tax, and should the calculator take tax into account at all, and if so, how?
-- Which costs should the freelancer enter: only business costs, or also private ones such as health insurance and pension?
-- Should the numbers that a freelancer enters be stored anywhere, or be gone when the page is closed?
 - Who may open the page: anyone on the internet, or only a certain group?
 - Should the calculator be free to use, or should it earn money, and if so, how?
 - This describes visible behaviour of the page and appears in tasks 2.1 and 2.12, but no requirement or scenario carries it, so the specification does not hold it and the test in 2.12 has nothing to trace to. What should count?
-- Is the income goal meant before or after tax, and is it enough that the page says so without calculating tax?
-- Should costs cover only business costs, or also private ones such as health insurance and pension?
-- Should the entered numbers be gone when the page is closed?
-- `minimum-rate-result`: Is the income goal meant before or after tax, and should the calculator take tax into account at all, and if so, how?
-- `minimum-rate-result`: Which costs should the freelancer enter: only business costs, or also private ones such as health insurance and pension?
-- `minimum-rate-result`: Should the numbers that a freelancer enters be stored anywhere, or be gone when the page is closed?
-- `minimum-rate-result`: Are costs entered as one yearly amount, or as several amounts that the page adds up?
-- `rate-calculation-display`: Is the income goal meant before or after tax, and should the calculator take tax into account at all, and if so, how?
 - `publish-calculator-page`: Who may open the page: anyone on the internet, or only a certain group?
 - `publish-calculator-page`: Should the calculator be free to use, or should it earn money, and if so, how?
 - `publish-calculator-page`: Where is the page hosted, and under which web address?
